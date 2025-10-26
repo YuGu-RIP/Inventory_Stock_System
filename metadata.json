@@ -1,0 +1,7 @@
+{
+  "name": "Stock Taking System",
+  "description": "A web-based inventory and asset tracking system using a device's camera to scan barcodes and log data to a Google Sheet.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

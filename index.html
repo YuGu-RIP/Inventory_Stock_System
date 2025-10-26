@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>庫存與儀器追蹤系統</title>
+    <link rel="stylesheet" href="index.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📦</text></svg>">
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+    <header>
+        <h1>📦 庫存與儀器追蹤系統</h1>
+        <div class="header-actions">
+            <button id="settings-btn" class="icon-btn" aria-label="設定">⚙️</button>
+        </div>
+    </header>
+
+    <nav>
+        <button id="nav-scan" class="nav-btn active" data-page="page-scan">掃描與記錄</button>
+        <button id="nav-view" class="nav-btn" data-page="page-view">庫存查詢</button>
+        <button id="nav-summary" class="nav-btn" data-page="page-summary">核對存貨</button>
+    </nav>
+
+    <main>
+        <section id="page-scan" class="page active">
+            <div class="config-section">
+                <h2>1. 類別</h2>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="category">項目</label>
+                        <select id="category">
+                            <option value="">-- 請選擇項目 --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="sub-category">行動</label>
+                        <select id="sub-category">
+                            <option value="">-- 請選擇行動 --</option>
+                        </select>
+                    </div>
+                    <div id="destination-group" class="form-group">
+                        <label for="destination">目的地</label>
+                        <input type="text" id="destination" placeholder="輸入目的地">
+                    </div>
+                </div>
+            </div>
+
+            <div class="scan-section">
+                <h2>2. 新增項目</h2>
+                 <div id="scanner-container" class="scanner-container">
+                    <div id="scanner-viewport"></div>
+                    <div class="scanner-overlay">
+                        <div class="viewfinder"></div>
+                        <p>將條碼置於框內</p>
+                        <p id="scanner-fallback-indicator"></p>
+                    </div>
+                </div>
+                <button id="confirm-scan-btn" class="btn-primary" style="display: none; margin-top: 1rem;">掃描確認</button>
+                <button id="start-scan-btn" class="btn-primary">📷 開始相機掃描</button>
+                <details>
+                    <summary>手動輸入</summary>
+                    <form id="manual-entry-form" class="manual-form">
+                        <input type="text" id="manual-barcode" placeholder="輸入條碼" required>
+                        <div class="quantity-control">
+                            <button type="button" class="quantity-btn" data-action="decrement" data-target="manual-quantity" aria-label="減少數量">-</button>
+                            <input type="number" id="manual-quantity" value="1" min="1" required aria-label="數量">
+                            <button type="button" class="quantity-btn" data-action="increment" data-target="manual-quantity" aria-label="增加數量">+</button>
+                        </div>
+                        <button type="submit" class="btn-secondary">新增</button>
+                    </form>
+                </details>
+            </div>
+
+            <div class="records-section">
+                <h2>3. 已掃描項目</h2>
+                <div id="records-table-container">
+                    <p class="placeholder">尚未新增任何項目。</p>
+                </div>
+                <button id="sync-btn" class="btn-sync" disabled>同步並清除記錄</button>
+            </div>
+        </section>
+
+        <section id="page-view" class="page">
+            <h2>庫存查詢</h2>
+            <div class="scan-section">
+                <div id="lookup-scanner-container" class="scanner-container">
+                    <div id="lookup-scanner-viewport"></div>
+                    <div class="scanner-overlay">
+                        <div class="viewfinder"></div>
+                        <p>將條碼置於框內</p>
+                        <p id="lookup-scanner-fallback-indicator"></p>
+                    </div>
+                </div>
+                <button id="lookup-confirm-scan-btn" class="btn-primary" style="display: none; margin-top: 1rem;">掃描確認</button>
+                <button id="lookup-start-scan-btn" class="btn-primary">📷 相機掃描查詢</button>
+                <details open>
+                    <summary>手動查詢</summary>
+                    <form id="lookup-manual-form" class="manual-form">
+                        <input type="text" id="lookup-manual-barcode" placeholder="輸入條碼" required>
+                        <button type="submit" class="btn-secondary">查詢</button>
+                    </form>
+                </details>
+            </div>
+            <div class="records-section">
+                <h2>查詢結果</h2>
+                <div id="lookup-results-container">
+                    <p class="placeholder">請輸入或掃描條碼以查詢庫存。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="page-summary" class="page">
+            <h2>核對存貨</h2>
+            <div id="summary-controls">
+                <button id="start-summary-btn" class="btn-primary">開始盤點</button>
+            </div>
+            <div id="summary-content" style="display: none;">
+                <div class="form-group">
+                    <label for="summary-filter">篩選物品</label>
+                    <input type="text" id="summary-filter" placeholder="輸入名稱或條碼篩選...">
+                </div>
+                <button id="generate-summary-pdf-btn" class="btn-secondary" style="margin-top: 1rem; width: auto;">產生盤點報告 (PDF)</button>
+                <form id="summary-entry-form" class="manual-form" style="margin-top: 1rem; margin-bottom: 0.5rem;">
+                    <input type="text" id="summary-barcode" placeholder="掃描或輸入條碼" required>
+                    <div class="quantity-control">
+                        <button type="button" class="quantity-btn" data-action="decrement" data-target="summary-quantity" aria-label="減少數量">-</button>
+                        <input type="number" id="summary-quantity" value="1" min="0" required aria-label="數量">
+                        <button type="button" class="quantity-btn" data-action="increment" data-target="summary-quantity" aria-label="增加數量">+</button>
+                    </div>
+                    <button type="submit" class="btn-secondary">確認數量</button>
+                </form>
+                <button id="summary-start-scan-btn" class="btn-primary">📷 相機掃描</button>
+                <div id="summary-scanner-container" class="scanner-container">
+                    <div id="summary-scanner-viewport"></div>
+                    <div class="scanner-overlay">
+                        <div class="viewfinder"></div>
+                        <p>將條碼置於框內</p>
+                        <p id="summary-scanner-fallback-indicator"></p>
+                    </div>
+                </div>
+                <button id="summary-confirm-scan-btn" class="btn-primary" style="display: none; margin-top: 1rem;">掃描確認</button>
+            </div>
+            <div id="summary-list-container" class="records-section">
+                <p class="placeholder">請點擊「開始盤點」以載入庫存列表。</p>
+            </div>
+        </section>
+    </main>
+    
+    <!-- Modals and Overlays -->
+    <div id="settings-modal" class="modal-container" role="dialog" aria-labelledby="settings-title" aria-modal="true">
+        <div class="modal-content">
+            <h2 id="settings-title">設定</h2>
+            <p>設定用於數據儲存和查詢的 Google Apps Script 網址。</p>
+            <form id="settings-form">
+                <div class="form-group">
+                    <label for="settings-script-url">Google Apps Script 網址</label>
+                    <input type="url" id="settings-script-url" placeholder="https://script.google.com/..." required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" id="view-setup-guide-btn" class="btn-secondary">查看設定指南</button>
+                    <button type="button" id="settings-cancel-btn" class="btn-secondary">取消</button>
+                    <button type="submit" class="btn-primary">儲存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="setup-guide-modal" class="modal-container" role="dialog" aria-labelledby="setup-guide-title" aria-modal="true">
+        <div class="modal-content">
+            <h2 id="setup-guide-title">Google Apps Script 設定指南</h2>
+            <div class="modal-scroll-content">
+                <p>請按照以下步驟設定後端 Google Apps Script，以便儲存和查詢您的庫存資料。</p>
+                <ol class="setup-steps">
+                    <li>
+                        <strong>建立 Google Sheet：</strong>
+                        <p>前往 <a href="https://sheets.new" target="_blank" rel="noopener noreferrer">sheets.new</a> 建立一個新的 Google Sheet。您需要建立三個分頁：</p>
+                        <ul>
+                            <li>第一個分頁命名為 <code>ReferenceList</code>。這是您的庫存主列表，必須包含名為 <code>Type</code>, <code>Barcode</code>, <code>Name</code>, 和 <code>Location</code> 的欄位。</li>
+                            <li>第二個分頁命名為 <code>Log</code>。所有掃描操作都將記錄在此。</li>
+                            <li>第三個分頁命名為 <code>Summary</code>。這是庫存查詢的資料來源，必須包含 <code>Reference No.</code>, <code>Type</code>, <code>Item Name</code>, <code>Total Quantity</code>, <code>Action</code>, 和 <code>Destination</code> 欄位。</li>
+                        </ul>
+                    </li>
+
+                    <li>
+                        <strong>建立 Apps Script：</strong>
+                        <p>在您的 Google Sheet 中，點擊頂部菜單的「擴充功能」 > 「Apps Script」。刪除編輯器中的所有現有代碼，然後複製並貼上以下所有代碼。</p>
+                        <div class="code-block-container">
+                            <button class="btn-copy" data-target="script-code-block">複製代碼</button>
+                            <pre><code id="script-code-block">function doPost(e) {
+  try {
+    var logSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Log');
+    var records = JSON.parse(e.postData.contents);
+
+    records.forEach(function(record) {
+      logSheet.appendRow([
+        record.timestamp,  // 時間
+        record.category,   // 類別
+        record.subCategory,// 行動
+        record.barcode,    // 條碼
+        record.quantity,   // 數量
+        record.destination // 目的地
+      ]);
+    });
+
+    return ContentService.createTextOutput(
+      JSON.stringify({status: 'success', message: '同步成功'})
+    ).setMimeType(ContentService.MimeType.JSON);
+
+  } catch (error) {
+    var logSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Log');
+    logSheet.appendRow([
+      new Date(),
+      'ERROR',
+      error.message,
+      e && e.postData ? e.postData.contents : 'No postData'
+    ]);
+    return ContentService.createTextOutput(
+      JSON.stringify({status: 'error', message: error.message})
+    ).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  try {
+    var action = e.parameter.action;
+    var barcode = e.parameter.barcode;
+
+    if (action === 'getSummary') {
+      var summarySheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Summary');
+      if (!summarySheet) throw new Error("Sheet 'Summary' not found.");
+      
+      var data = summarySheet.getDataRange().getValues();
+      var headers = data.shift(); // Remove header row and get it
+      
+      var refNoCol = headers.indexOf("Reference No.");
+      var itemNameCol = headers.indexOf("Item Name");
+      var quantityCol = headers.indexOf("Total Quantity");
+
+      if ([refNoCol, itemNameCol, quantityCol].includes(-1)) {
+        throw new Error("Summary sheet is missing one or more required columns: Reference No., Item Name, Total Quantity");
+      }
+      
+      var summaryData = data.map(function(row) {
+        // Only include rows that have a reference number
+        if (row[refNoCol]) {
+          return {
+            referenceNo: row[refNoCol],
+            itemName: row[itemNameCol],
+            totalQuantity: row[quantityCol]
+          };
+        }
+        return null;
+      }).filter(function(item) { return item !== null; });
+      
+      return createJsonResponse({ status: "success", data: summaryData });
+    }
+
+    if (!barcode) {
+      return createJsonResponse({status: "error", message: "Barcode parameter is missing"});
+    }
+
+    if (action === 'lookup') {
+      // Action for Inventory Lookup page
+      var searchSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Summary');
+      if (!searchSheet) throw new Error("Sheet 'Summary' not found.");
+
+      var data = searchSheet.getDataRange().getValues();
+      var headers = data[0];
+      // Assuming these are the column names in the 'Summary' sheet
+      var refNoCol = headers.indexOf("Reference No.");
+      var itemNameCol = headers.indexOf("Item Name");
+      var typeCol = headers.indexOf("Type");
+      var quantityCol = headers.indexOf("Total Quantity");
+      var actionCol = headers.indexOf("Action");
+      var destCol = headers.indexOf("Destination");
+
+      if ([refNoCol, itemNameCol, typeCol, quantityCol, actionCol, destCol].includes(-1)) {
+        throw new Error("Summary sheet is missing one or more required columns: Reference No., Type, Item Name, Total Quantity, Action, Destination");
+      }
+
+      for (var i = 1; i &lt; data.length; i++) {
+        if (data[i][refNoCol] && data[i][refNoCol].toString() === barcode.toString()) {
+          return createJsonResponse({
+            status: "success",
+            itemName: data[i][itemNameCol],
+            type: data[i][typeCol],
+            totalQuantity: data[i][quantityCol],
+            action: data[i][actionCol],
+            destination: data[i][destCol]
+          });
+        }
+      }
+      return createJsonResponse({status: "error", message: "Reference No. not found in Summary sheet"});
+
+    } else {
+      // Default action for item details lookup
+      var refSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('ReferenceList');
+      if (!refSheet) throw new Error("Sheet 'ReferenceList' not found.");
+      
+      var data = refSheet.getDataRange().getValues();
+      var headers = data[0];
+      var barcodeCol = headers.indexOf("Barcode");
+      var nameCol = headers.indexOf("Name");
+      var typeCol = headers.indexOf("Type");
+      var locationCol = headers.indexOf("Location");
+
+      if ([barcodeCol, nameCol, typeCol, locationCol].includes(-1)) {
+          throw new Error("ReferenceList sheet is missing required columns: Type, Barcode, Name, Location");
+      }
+
+      for(var i = 1; i &lt; data.length; i++) {
+        if(data[i][barcodeCol] && data[i][barcodeCol].toString() === barcode.toString()) {
+          return createJsonResponse({
+            status: "success",
+            type: data[i][typeCol],
+            barcode: data[i][barcodeCol],
+            name: data[i][nameCol],
+            location: data[i][locationCol]
+          });
+        }
+      }
+      return createJsonResponse({status: "error", message: "Barcode not found in ReferenceList sheet"});
+    }
+  } catch (error) {
+    // Log error to sheet for debugging
+    var logSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Log');
+    if (logSheet) {
+        logSheet.appendRow([ new Date(), 'GET_ERROR', error.message, e ? JSON.stringify(e.parameter) : 'No params']);
+    }
+    return createJsonResponse({status: "error", message: error.message});
+  }
+}
+
+// Helper function to create JSON response
+function createJsonResponse(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}</code></pre>
+                        </div>
+                    </li>
+                    
+                    <li>
+                        <strong>部署與授權：</strong>
+                        <p>點擊右上角的藍色「部署」按鈕，然後選擇「新增部署」。在彈出的視窗中，點擊齒輪圖示並選擇「網頁應用程式」。</p>
+                        <p>請進行以下設定：</p>
+                        <ul>
+                            <li><strong>說明：</strong> (可選) 例如：Inventory API</li>
+                            <li><strong>執行身分：</strong> 您的 Google 帳戶</li>
+                            <li><strong>誰可以存取：</strong> 任何人</li>
+                        </ul>
+                        <p>點擊「部署」。Google 會要求您授權此指令碼存取您的 Google Sheet。請點擊「授權存取」，然後在下一個畫面中選擇您的 Google 帳戶。您可能會看到一個「Google 尚未驗證這個應用程式」的警告，請點擊「進階」，然後選擇「前往 (您的專案名稱) (不安全)」。最後，點擊「允許」。</p>
+                    </li>
+                    <li>
+                        <strong>複製網址並儲存：</strong>
+                        <p>部署完成後，您會得到一個「網頁應用程式」的網址。請將此<strong>單一網址</strong>複製到本應用程式設定的「Google Apps Script 網址」欄位中並儲存。</p>
+                    </li>
+                    <li>
+                        <strong>重要：更新指令碼</strong>
+                        <p>未来如果您修改了指令碼，您<strong>必須</strong>重新部署才能讓變更生效。操作方式：在 Apps Script 編輯器中，點擊右上角的「部署」按鈕 > 「管理部署」。找到您的部署項目，點擊 ✏️ (編輯)圖示，然後在「版本」下拉選單中選擇「新版本」，最後點擊「部署」。</p>
+                    </li>
+                    <li>
+                        <strong>完成！</strong>
+                        <p>您的應用程式現在已設定完成，可以開始掃描和同步庫存了。</p>
+                    </li>
+                </ol>
+            </div>
+            <div class="modal-actions">
+                <button type="button" id="setup-guide-close-btn" class="btn-secondary">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="lookup-modal" class="modal-container" role="dialog" aria-labelledby="lookup-title" aria-modal="true">
+        <div class="modal-content">
+             <h2 id="lookup-title">項目詳情</h2>
+             <div id="lookup-content"></div>
+             <div class="modal-actions">
+                <button type="button" id="lookup-close-btn" class="btn-secondary">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="quantity-modal" class="modal-container" role="dialog" aria-labelledby="quantity-title" aria-modal="true">
+        <div class="modal-content">
+            <h2 id="quantity-title">輸入數量</h2>
+            <p>項目條碼: <strong id="quantity-barcode-display"></strong></p>
+            <form id="quantity-form" style="margin-top: 1rem;">
+                <div class="form-group">
+                    <label for="quantity-input">數量</label>
+                    <div class="quantity-control">
+                        <button type="button" class="quantity-btn" data-action="decrement" data-target="quantity-input" aria-label="減少數量">-</button>
+                        <input type="number" id="quantity-input" value="1" min="1" required aria-label="數量">
+                        <button type="button" class="quantity-btn" data-action="increment" data-target="quantity-input" aria-label="增加數量">+</button>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" id="quantity-cancel-btn" class="btn-secondary">取消</button>
+                    <button type="submit" class="btn-primary">確認</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="notification-area"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/quagga/dist/quagga.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script type="module">
+        // Quagga is loaded from a CDN script tag above.
+        // This makes it available as a global variable.
+        
+        class InventoryApp {
+            // State
+            state = {
+                currentPage: 'page-scan',
+                settings: {
+                    syncUrl: '',
+                    queryUrl: '',
+                },
+                config: {
+                    category: '',
+                    subCategory: '',
+                    destination: '',
+                },
+                records: [],
+                summaryItems: [],
+                summaryItemsCounted: {},
+                isSummaryLoading: false,
+                isScanning: false,
+                scannerType: 'none', // 'none', 'barcodeDetector', 'quagga'
+                scannedBarcode: null, // Holds barcode confirmed and being processed (e.g. in quantity modal)
+                pendingConfirmationBarcode: null, // Holds barcode currently seen by camera, pending confirmation click
+                isLoading: false,
+                scanMode: 'addItem', // 'addItem', 'lookup', 'summary'
+            };
+
+            // UI Elements
+            elements = {};
+
+            // Scanner-specific properties
+            barcodeDetector = null;
+            videoStreamElement = null;
+            boundOnQuaggaDetected = null;
+            boundScanFrame = null;
+            barcodeClearTimer = null;
+            quaggaDecoderConfig = {
+                readers: [
+                    "code_128_reader", "ean_reader", "ean_8_reader", "code_39_reader",
+                    "code_93_reader", "codabar_reader", "upc_reader", "upc_e_reader", "i2of5_reader",
+                ],
+            };
+
+            // App Data
+            categories = {
+                "日常用品": { subs: ["入庫", "出庫"] },
+                "儀器借用": { subs: ["借出", "借用歸還"] },
+                "儀器維修": { subs: ["送出維修", "維修收回"] },
+                "儀器添置/棄置": { subs: ["添置", "棄置"] }
+            };
+
+            constructor() {
+                this.boundOnQuaggaDetected = this.onQuaggaDetected.bind(this);
+                this.boundScanFrame = this.scanFrame.bind(this);
+                document.addEventListener('DOMContentLoaded', () => {
+                    this.cacheDOMElements();
+                    this.loadState();
+                    this.registerEventListeners();
+                    this.render();
+                });
+            }
+
+            cacheDOMElements() {
+                const ids = [
+                    'nav-scan', 'nav-view', 'nav-summary',
+                    'page-scan', 'page-view', 'page-summary',
+                    'settings-btn', 'settings-modal', 'settings-form', 'settings-cancel-btn', 'settings-script-url',
+                    'view-setup-guide-btn', 'setup-guide-modal', 'setup-guide-close-btn',
+                    'category', 'sub-category', 'destination-group', 'destination',
+                    'start-scan-btn', 'confirm-scan-btn', 'scanner-container', 'scanner-viewport', 'scanner-fallback-indicator',
+                    'manual-entry-form', 'manual-barcode', 'manual-quantity',
+                    'records-table-container', 'sync-btn',
+                    'lookup-modal', 'lookup-content', 'lookup-close-btn',
+                    'notification-area',
+                    'quantity-modal', 'quantity-barcode-display', 'quantity-form', 'quantity-input', 'quantity-cancel-btn',
+                    'lookup-start-scan-btn', 'lookup-confirm-scan-btn', 'lookup-scanner-container', 'lookup-scanner-viewport', 'lookup-scanner-fallback-indicator',
+                    'lookup-manual-form', 'lookup-manual-barcode', 'lookup-results-container',
+                    'start-summary-btn', 'summary-controls', 'summary-content', 'summary-filter', 'summary-entry-form',
+                    'summary-barcode', 'summary-quantity', 'summary-list-container', 'summary-start-scan-btn', 
+                    'summary-scanner-container', 'summary-scanner-viewport', 'summary-scanner-fallback-indicator', 'summary-confirm-scan-btn',
+                    'generate-summary-pdf-btn'
+                ];
+                ids.forEach(id => this.elements[id] = document.getElementById(id));
+            }
+
+            loadState() {
+                const savedSettings = localStorage.getItem('inventoryAppSettings');
+                if (savedSettings) {
+                    this.state.settings = { ...this.state.settings, ...JSON.parse(savedSettings) };
+                } else {
+                    const defaultUrl = 'https://script.google.com/macros/s/AKfycbxdjPUAOTGNL3mHs8RHM95JHEBT1NDtMk64CrN7JSVHptpNgbLrzR_tpVDUUMpfXjP-Mw/exec';
+                    this.state.settings.syncUrl = defaultUrl;
+                    this.state.settings.queryUrl = defaultUrl;
+                }
+            }
+
+            saveState() {
+                localStorage.setItem('inventoryAppSettings', JSON.stringify(this.state.settings));
+            }
+
+            registerEventListeners() {
+                // Navigation
+                this.elements['nav-scan'].addEventListener('click', () => this.navigate('page-scan'));
+                this.elements['nav-view'].addEventListener('click', () => this.navigate('page-view'));
+                this.elements['nav-summary'].addEventListener('click', () => this.navigate('page-summary'));
+
+                // Settings
+                this.elements['settings-btn'].addEventListener('click', () => this.toggleModal('settings-modal', true));
+                this.elements['settings-cancel-btn'].addEventListener('click', () => this.toggleModal('settings-modal', false));
+                this.elements['settings-form'].addEventListener('submit', this.handleSettingsSave.bind(this));
+
+                // Setup Guide Modal
+                this.elements['view-setup-guide-btn'].addEventListener('click', () => this.toggleModal('setup-guide-modal', true));
+                this.elements['setup-guide-close-btn'].addEventListener('click', () => this.toggleModal('setup-guide-modal', false));
+                document.querySelectorAll('.btn-copy').forEach(btn => {
+                    btn.addEventListener('click', this.handleCopyScript.bind(this));
+                });
+                
+                // Config
+                this.elements['category'].addEventListener('change', this.handleCategoryChange.bind(this));
+                this.elements['sub-category'].addEventListener('change', this.handleSubCategoryChange.bind(this));
+                this.elements['destination'].addEventListener('input', this.handleDestinationChange.bind(this));
+
+                // Scanning (Add Item Page)
+                this.elements['start-scan-btn'].addEventListener('click', this.toggleScanning.bind(this));
+                this.elements['confirm-scan-btn'].addEventListener('click', this.handleConfirmScan.bind(this));
+                
+                // Manual Entry (Add Item Page)
+                this.elements['manual-entry-form'].addEventListener('submit', this.handleManualAdd.bind(this));
+
+                // Scanning (Lookup Page)
+                this.elements['lookup-start-scan-btn'].addEventListener('click', this.handleLookupScan.bind(this));
+                this.elements['lookup-confirm-scan-btn'].addEventListener('click', this.handleConfirmScan.bind(this));
+                this.elements['lookup-manual-form'].addEventListener('submit', this.handleManualLookup.bind(this));
+                
+                // Summary Page
+                this.elements['start-summary-btn'].addEventListener('click', this.handleStartSummary.bind(this));
+                this.elements['summary-entry-form'].addEventListener('submit', this.handleSummaryCountConfirm.bind(this));
+                this.elements['summary-filter'].addEventListener('input', () => this.renderSummaryList());
+                this.elements['summary-start-scan-btn'].addEventListener('click', this.handleSummaryScan.bind(this));
+                this.elements['summary-confirm-scan-btn'].addEventListener('click', this.handleConfirmScan.bind(this));
+                this.elements['generate-summary-pdf-btn'].addEventListener('click', this.generateSummaryPdf.bind(this));
+
+                // Records
+                this.elements['sync-btn'].addEventListener('click', this.handleSync.bind(this));
+                this.elements['records-table-container'].addEventListener('click', this.handleTableClick.bind(this));
+
+                // Lookup Modal
+                this.elements['lookup-close-btn'].addEventListener('click', () => this.toggleModal('lookup-modal', false));
+
+                // Quantity Modal
+                this.elements['quantity-form'].addEventListener('submit', this.handleQuantitySubmit.bind(this));
+                this.elements['quantity-cancel-btn'].addEventListener('click', this.handleQuantityCancel.bind(this));
+
+                // Global listeners
+                document.body.addEventListener('click', this.handleQuantityButtonClick.bind(this));
+            }
+
+            navigate(pageId) {
+                this.state.currentPage = pageId;
+                if (this.state.isScanning) {
+                    this.stopScanning();
+                }
+                this.render();
+            }
+
+            toggleModal(modalId, show) {
+                this.elements[modalId].classList.toggle('active', show);
+            }
+            
+            showNotification(message, type = 'success') {
+                const notification = document.createElement('div');
+                notification.className = `notification ${type}`;
+                notification.textContent = message;
+                this.elements['notification-area'].appendChild(notification);
+                setTimeout(() => {
+                    notification.remove();
+                }, 5000);
+            }
+
+            getFetchErrorMessage(error) {
+                if (error instanceof TypeError && (error.message.includes('Failed to fetch') || error.message.includes('NetworkError'))) {
+                    return '網路請求失敗。請檢查您的網路連線，並確認設定中的 Google Apps Script 網址是否正確且已部署。';
+                }
+                return error.message;
+            }
+
+            render() {
+                // 1. Update Navigation
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.page === this.state.currentPage);
+                });
+                document.querySelectorAll('.page').forEach(page => {
+                    page.classList.toggle('active', page.id === this.state.currentPage);
+                });
+
+                // 2. Update Settings
+                this.elements['settings-script-url'].value = this.state.settings.syncUrl;
+
+                // 3. Update Scan Page Config
+                if (this.elements['category'].options.length <= 1) {
+                    const categories = Object.keys(this.categories);
+                    categories.forEach(cat => {
+                        const option = new Option(cat, cat);
+                        this.elements['category'].add(option);
+                    });
+                }
+                this.elements['category'].value = this.state.config.category;
+
+                const subCategorySelect = this.elements['sub-category'];
+                const selectedCategory = this.categories[this.state.config.category];
+                subCategorySelect.innerHTML = '<option value="">-- 請選擇行動 --</option>';
+                if (selectedCategory) {
+                    selectedCategory.subs.forEach(sub => {
+                        const option = new Option(sub, sub);
+                        subCategorySelect.add(option);
+                    });
+                }
+                subCategorySelect.value = this.state.config.subCategory;
+
+                const destinationGroup = this.elements['destination-group'];
+                const destinationInput = this.elements['destination'];
+                const f6Destinations = ["借用歸還", "維修收回", "添置"];
+                const fixedSelfDestinations = ["棄置"];
+
+                if (this.state.config.category === '日常用品') {
+                    destinationGroup.style.display = 'none';
+                } else {
+                    destinationGroup.style.display = 'flex';
+                    if (f6Destinations.includes(this.state.config.subCategory)) {
+                        destinationInput.value = 'F6';
+                        destinationInput.disabled = true;
+                        this.state.config.destination = 'F6';
+                    } else if (fixedSelfDestinations.includes(this.state.config.subCategory)) {
+                        destinationInput.value = this.state.config.subCategory;
+                        destinationInput.disabled = true;
+                        this.state.config.destination = this.state.config.subCategory;
+                    } else {
+                        destinationInput.disabled = false;
+                        destinationInput.value = this.state.config.destination;
+                    }
+                }
+
+                // 4. Update Scan Button Text & State
+                const startScanBtn = this.elements['start-scan-btn'];
+                if (startScanBtn) {
+                     startScanBtn.textContent = this.state.isScanning && this.state.scanMode === 'addItem' ? '🛑 停止掃描' : '📷 開始相機掃描';
+                     startScanBtn.classList.toggle('scanning', this.state.isScanning && this.state.scanMode === 'addItem');
+                }
+                this.elements['scanner-container'].classList.toggle('active', this.state.isScanning && this.state.scanMode === 'addItem');
+                
+                const lookupStartScanBtn = this.elements['lookup-start-scan-btn'];
+                if (lookupStartScanBtn) {
+                    lookupStartScanBtn.textContent = this.state.isScanning && this.state.scanMode === 'lookup' ? '🛑 停止掃描' : '📷 相機掃描查詢';
+                    lookupStartScanBtn.classList.toggle('scanning', this.state.isScanning && this.state.scanMode === 'lookup');
+                }
+                this.elements['lookup-scanner-container'].classList.toggle('active', this.state.isScanning && this.state.scanMode === 'lookup');
+
+                const summaryStartScanBtn = this.elements['summary-start-scan-btn'];
+                if (summaryStartScanBtn) {
+                    summaryStartScanBtn.classList.toggle('scanning', this.state.isScanning && this.state.scanMode === 'summary');
+                }
+                this.elements['summary-scanner-container'].classList.toggle('active', this.state.isScanning && this.state.scanMode === 'summary');
+
+                // 5. Render Records Table
+                const recordsContainer = this.elements['records-table-container'];
+                if (this.state.records.length > 0) {
+                    let tableHtml = `
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>項目</th>
+                                    <th>條碼</th>
+                                    <th>數量</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    `;
+                    this.state.records.forEach((record, index) => {
+                        tableHtml += `
+                            <tr>
+                                <td>${record.itemName}</td>
+                                <td class="barcode-cell">${record.barcode}</td>
+                                <td>${record.quantity}</td>
+                                <td><button class="delete-btn" data-index="${index}" aria-label="刪除此項">🗑️</button></td>
+                            </tr>
+                        `;
+                    });
+                    tableHtml += `</tbody></table>`;
+                    recordsContainer.innerHTML = tableHtml;
+                } else {
+                    recordsContainer.innerHTML = `<p class="placeholder">尚未新增任何項目。</p>`;
+                }
+                
+                // 6. Update Sync Button
+                this.elements['sync-btn'].disabled = this.state.records.length === 0 || this.state.isLoading;
+                this.elements['sync-btn'].textContent = this.state.isLoading ? '同步中...' : '同步並清除記錄';
+                
+                // 7. Render Summary Page
+                if (this.state.currentPage === 'page-summary') {
+                    const summaryStarted = this.state.summaryItems.length > 0 || this.state.isSummaryLoading;
+                    this.elements['summary-controls'].style.display = summaryStarted ? 'none' : 'block';
+                    this.elements['summary-content'].style.display = summaryStarted ? 'block' : 'none';
+                    this.renderSummaryList();
+                }
+            }
+
+            renderSummaryList() {
+                const container = this.elements['summary-list-container'];
+                if (this.state.isSummaryLoading) {
+                    container.innerHTML = `<p class="placeholder">載入中...</p>`;
+                    return;
+                }
+
+                if (this.state.summaryItems.length === 0) {
+                    container.innerHTML = `<p class="placeholder">請點擊「開始盤點」以載入庫存列表。</p>`;
+                    return;
+                }
+
+                const filterText = this.elements['summary-filter'].value.toLowerCase();
+                const filteredItems = this.state.summaryItems.filter(item => 
+                    (item.itemName && item.itemName.toLowerCase().includes(filterText)) || 
+                    (item.referenceNo && String(item.referenceNo).toLowerCase().includes(filterText))
+                );
+
+                if (filteredItems.length === 0) {
+                    container.innerHTML = `<p class="placeholder">沒有符合篩選條件的項目。</p>`;
+                    return;
+                }
+
+                let html = '';
+                filteredItems.forEach(item => {
+                    const countedQty = this.state.summaryItemsCounted[item.referenceNo];
+                    const expectedQty = item.totalQuantity;
+                    
+                    let statusHtml = '';
+                    if (countedQty !== undefined) {
+                        if (countedQty == expectedQty) {
+                            statusHtml = `<span class="tick" aria-label="相符">✔️</span>`;
+                        } else {
+                            statusHtml = `<span class="cross" aria-label="不符">❌</span>`;
+                        }
+                    }
+
+                    html += `
+                        <div class="summary-item" data-barcode="${item.referenceNo}">
+                            <div class="summary-item-info">
+                                <span class="item-name">${item.itemName}</span>
+                                <span class="item-barcode">${item.referenceNo}</span>
+                            </div>
+                            <div class="summary-item-quantities">
+                                <span class="counted">${countedQty ?? '-'}</span> / ${expectedQty}
+                            </div>
+                            <div class="summary-item-status">
+                                ${statusHtml}
+                            </div>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            }
+
+
+            // Event Handlers
+            handleSettingsSave(e) {
+                e.preventDefault();
+                const scriptUrl = this.elements['settings-script-url'].value;
+                this.state.settings.syncUrl = scriptUrl;
+                this.state.settings.queryUrl = scriptUrl;
+                this.saveState();
+                this.toggleModal('settings-modal', false);
+                this.showNotification('設定已成功儲存。', 'success');
+            }
+
+            toggleScanning() { // For Add Item page
+                if (this.state.isScanning) {
+                    this.stopScanning();
+                } else {
+                    if (!this.state.config.category || !this.state.config.subCategory) {
+                         this.showNotification('掃描前請先選擇項目和行動。', 'error');
+                         return;
+                    }
+                    if (this.state.config.category !== '日常用品' && !this.state.config.destination) {
+                        this.showNotification('掃描前請先輸入目的地。', 'error');
+                        return;
+                    }
+                    this.state.scanMode = 'addItem';
+                    this.startScanning();
+                }
+            }
+            
+            handleLookupScan() { // For Lookup page
+                if (this.state.isScanning) {
+                    this.stopScanning();
+                } else {
+                    this.state.scanMode = 'lookup';
+                    this.startScanning();
+                }
+            }
+
+            handleSummaryScan() { // For Summary page
+                if (this.state.isScanning) {
+                    this.stopScanning();
+                } else {
+                    this.state.scanMode = 'summary';
+                    this.startScanning();
+                }
+            }
+
+            handleManualLookup(e) {
+                e.preventDefault();
+                const barcode = this.elements['lookup-manual-barcode'].value;
+                if (barcode) {
+                    this.handleInventoryLookup(barcode);
+                    this.elements['lookup-manual-form'].reset();
+                }
+            }
+
+            handleCategoryChange() {
+                const category = this.elements['category'].value;
+                this.state.config.category = category;
+                this.state.config.subCategory = ''; // Reset sub-category
+                this.state.config.destination = ''; // Reset destination
+                this.render();
+            }
+
+            handleSubCategoryChange() {
+                const subCategory = this.elements['sub-category'].value;
+                const previousSubCategory = this.state.config.subCategory;
+                this.state.config.subCategory = subCategory;
+
+                const fixedDestinations = ["借用歸還", "維修收回", "添置", "棄置"];
+                if (fixedDestinations.includes(previousSubCategory) && !fixedDestinations.includes(subCategory)) {
+                    this.state.config.destination = '';
+                }
+
+                this.render();
+            }
+
+            handleDestinationChange() {
+                const destinationInput = this.elements['destination'];
+                if (!destinationInput.disabled) {
+                    this.state.config.destination = destinationInput.value;
+                }
+            }
+            
+            handleManualAdd(e) {
+                e.preventDefault();
+                const barcode = this.elements['manual-barcode'].value;
+                const quantity = parseInt(this.elements['manual-quantity'].value, 10);
+                if (barcode && quantity > 0) {
+                    this.addItem(barcode, quantity);
+                    this.elements['manual-entry-form'].reset();
+                    this.elements['manual-quantity'].value = 1; // Explicitly set back to 1 after reset
+                }
+            }
+
+            handleTableClick(e) {
+                const target = e.target;
+                if (target.closest('.delete-btn')) {
+                    const button = target.closest('.delete-btn');
+                    const index = parseInt(button.dataset.index, 10);
+                    if (!isNaN(index) && index >= 0 && index < this.state.records.length) {
+                        this.state.records.splice(index, 1);
+                        this.render();
+                    }
+                } else if (target.closest('.barcode-cell')) {
+                    const barcode = target.closest('.barcode-cell').textContent;
+                    this.handleLookup(barcode);
+                }
+            }
+            
+            async handleSync() {
+                if (!this.state.settings.syncUrl) {
+                    this.showNotification('請在設定中配置 Google Apps Script 網址。', 'error');
+                    return;
+                }
+                if (this.state.records.length === 0) {
+                    this.showNotification('沒有要同步的記錄。', 'error');
+                    return;
+                }
+
+                this.state.isLoading = true;
+                this.render();
+
+                try {
+                    const response = await fetch(this.state.settings.syncUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'text/plain;charset=utf-8',
+                        },
+                        body: JSON.stringify(this.state.records),
+                        redirect: 'follow'
+                    });
+
+                    const result = await response.json();
+
+                    if (result && result.status === 'success') {
+                        this.showNotification(result.message || '同步成功！記錄已清除。', 'success');
+                        this.state.records = [];
+                    } else {
+                        throw new Error(result.message || '伺服器回報一個未知的錯誤。');
+                    }
+                } catch (error) {
+                    console.error('Sync error:', error);
+                    this.showNotification(`同步失敗: ${this.getFetchErrorMessage(error)}`, 'error');
+                } finally {
+                    this.state.isLoading = false;
+                    this.render();
+                }
+            }
+            
+            async handleLookup(barcode) {
+                if (!this.state.settings.queryUrl) {
+                    this.showNotification('請在設定中配置 Google Apps Script 網址。', 'error');
+                    return;
+                }
+                
+                this.elements['lookup-content'].innerHTML = `<div class="loading">⏳</div>`;
+                this.toggleModal('lookup-modal', true);
+
+                try {
+                    const url = `${this.state.settings.queryUrl}?barcode=${encodeURIComponent(barcode)}`;
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error('Network response was not ok.');
+                    
+                    const result = await response.json();
+                    
+                    if (result.status === 'success') {
+                        let html = '<ul>';
+                        html += `<li><strong>Type:</strong> ${result.type || 'N/A'}</li>`;
+                        html += `<li><strong>Barcode:</strong> ${result.barcode || 'N/A'}</li>`;
+                        html += `<li><strong>Name:</strong> ${result.name || 'N/A'}</li>`;
+                        html += `<li><strong>Location:</strong> ${result.location || 'N/A'}</li>`;
+                        html += '</ul>';
+                        this.elements['lookup-content'].innerHTML = html;
+                    } else {
+                        this.elements['lookup-content'].innerHTML = `<p>${result.message || '找不到項目。'}</p>`;
+                    }
+
+                } catch(error) {
+                    console.error('Lookup error:', error);
+                    this.elements['lookup-content'].innerHTML = `<p class="error">查詢失敗: ${this.getFetchErrorMessage(error)}</p>`;
+                }
+            }
+            
+            async handleInventoryLookup(barcode) {
+                if (!this.state.settings.queryUrl) {
+                    this.showNotification('請在設定中配置 Google Apps Script 網址。', 'error');
+                    return;
+                }
+
+                const resultsContainer = this.elements['lookup-results-container'];
+                resultsContainer.innerHTML = `<p class="placeholder">查詢中...</p>`;
+                
+                try {
+                    const url = new URL(this.state.settings.queryUrl);
+                    url.searchParams.append('action', 'lookup');
+                    url.searchParams.append('barcode', barcode);
+                    
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error(`Network response was not ok: ${response.statusText}`);
+                    
+                    const result = await response.json();
+                    
+                    if (result.status === 'success') {
+                        let html = `
+                            <div class="lookup-result-card">
+                                <ul>
+                                    <li><strong>Reference No.:</strong> ${barcode}</li>
+                                    <li><strong>物品名稱:</strong> ${result.itemName || 'N/A'}</li>
+                                    <li><strong>類型:</strong> ${result.type || 'N/A'}</li>
+                                    <li><strong>總數量:</strong> ${result.totalQuantity || 'N/A'}</li>
+                                    <li><strong>最新動向:</strong> ${result.action || 'N/A'}</li>
+                                    <li><strong>最新位置:</strong> ${result.destination || 'N/A'}</li>
+                                </ul>
+                            </div>
+                        `;
+                        resultsContainer.innerHTML = html;
+                    } else {
+                        resultsContainer.innerHTML = `<p class="placeholder">${result.message || '找不到項目。'}</p>`;
+                    }
+
+                } catch(error) {
+                    console.error('Inventory Lookup error:', error);
+                    resultsContainer.innerHTML = `<p class="placeholder error">查詢項目時發生錯誤。請檢查網路連線或設定。</p>`;
+                    this.showNotification(`查詢失敗: ${this.getFetchErrorMessage(error)}`, 'error');
+                }
+            }
+
+            async handleStartSummary() {
+                if (!this.state.settings.queryUrl) {
+                    this.showNotification('請在設定中配置 Google Apps Script 網址。', 'error');
+                    return;
+                }
+
+                this.state.isSummaryLoading = true;
+                this.render();
+
+                try {
+                    const url = new URL(this.state.settings.queryUrl);
+                    url.searchParams.append('action', 'getSummary');
+                    
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error(`Network response was not ok: ${response.statusText}`);
+                    
+                    const result = await response.json();
+                    
+                    if (result.status === 'success' && Array.isArray(result.data)) {
+                        this.state.summaryItems = result.data;
+                        this.state.summaryItemsCounted = {}; // Reset counts
+                        this.showNotification('庫存列表已成功載入。', 'success');
+                    } else {
+                        throw new Error(result.message || '無法載入庫存列表。');
+                    }
+
+                } catch(error) {
+                    console.error('Summary Load error:', error);
+                    this.showNotification(`載入失敗: ${this.getFetchErrorMessage(error)}`, 'error');
+                    this.state.summaryItems = []; // Clear any partial data
+                } finally {
+                    this.state.isSummaryLoading = false;
+                    this.render();
+                }
+            }
+
+            handleSummaryCountConfirm(e) {
+                e.preventDefault();
+                const barcode = this.elements['summary-barcode'].value;
+                const quantity = parseInt(this.elements['summary-quantity'].value, 10);
+                
+                if (!barcode) {
+                    this.showNotification('請輸入或掃描條碼。', 'error');
+                    return;
+                }
+                if (isNaN(quantity) || quantity < 0) {
+                    this.showNotification('請輸入有效的數量。', 'error');
+                    return;
+                }
+
+                const itemExists = this.state.summaryItems.some(item => item.referenceNo.toString() === barcode.toString());
+                if (!itemExists) {
+                    this.showNotification('此條碼不在盤點列表中。', 'error');
+                    return;
+                }
+                
+                this.state.summaryItemsCounted[barcode] = quantity;
+                
+                this.render();
+
+                // Reset form for next entry
+                this.elements['summary-barcode'].value = '';
+                this.elements['summary-quantity'].value = '1';
+                this.elements['summary-barcode'].focus();
+
+                // Highlight the item that was just updated
+                const itemElement = document.querySelector(`.summary-item[data-barcode="${barcode}"]`);
+                if (itemElement) {
+                    document.querySelectorAll('.summary-item.highlight').forEach(el => el.classList.remove('highlight'));
+                    itemElement.classList.add('highlight');
+                    itemElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+
+            generateSummaryPdf() {
+                if (this.state.summaryItems.length === 0) {
+                    this.showNotification('沒有資料可產生報告。', 'error');
+                    return;
+                }
+                
+                if (typeof window.jspdf === 'undefined' || typeof window.jspdf.jsPDF === 'undefined') {
+                    this.showNotification('PDF 生成庫 (jsPDF) 載入失敗。', 'error');
+                    console.error("jsPDF library is not loaded.");
+                    return;
+                }
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                if (typeof doc.autoTable !== 'function') {
+                    this.showNotification('PDF 表格插件 (autoTable) 載入失敗。', 'error');
+                    console.error("jsPDF-AutoTable plugin is not loaded or not a function.");
+                    return;
+                }
+
+                // Using English for headers to ensure compatibility as CJK fonts are not standard.
+                const title = "Stock Taking Report";
+                const date = new Date().toLocaleDateString();
+                
+                doc.setFontSize(18);
+                doc.text(title, 14, 22);
+                doc.setFontSize(11);
+                doc.setTextColor(100);
+                doc.text(`Date: ${date}`, 14, 30);
+
+                const head = [['Item Name', 'Reference No.', 'Expected Qty', 'Counted Qty', 'Status']];
+                
+                const body = this.state.summaryItems.map(item => {
+                    const countedQty = this.state.summaryItemsCounted[item.referenceNo];
+                    const expectedQty = item.totalQuantity;
+                    let status = 'Not Counted';
+                    if (countedQty !== undefined) {
+                        status = (countedQty == expectedQty) ? 'Match' : 'Mismatch';
+                    }
+                    return [
+                        item.itemName,
+                        item.referenceNo,
+                        expectedQty,
+                        countedQty === undefined ? '-' : countedQty,
+                        status
+                    ];
+                });
+
+                doc.autoTable({
+                    startY: 35,
+                    head: head,
+                    body: body,
+                    theme: 'striped',
+                    headStyles: { fillColor: [22, 160, 133] },
+                });
+
+                doc.save(`inventory-summary-${new Date().toISOString().slice(0,10)}.pdf`);
+                this.showNotification('PDF report generated successfully.', 'success');
+            }
+
+            handleCopyScript(e) {
+                const targetId = e.currentTarget.dataset.target;
+                const codeBlock = document.getElementById(targetId);
+                if (!codeBlock) return;
+                
+                const code = codeBlock.textContent;
+                navigator.clipboard.writeText(code).then(() => {
+                    this.showNotification('代碼已複製到剪貼簿。', 'success');
+                }).catch(err => {
+                    this.showNotification('複製失敗。', 'error');
+                    console.error('Could not copy text: ', err);
+                });
+            }
+
+            handleQuantityButtonClick(e) {
+                const button = e.target.closest('.quantity-btn');
+                if (!button) return;
+
+                e.preventDefault();
+
+                const action = button.dataset.action;
+                const targetId = button.dataset.target;
+                const input = document.getElementById(targetId);
+
+                if (!input) return;
+
+                let currentValue = parseInt(input.value, 10);
+                if (isNaN(currentValue)) {
+                    const min = parseInt(input.min, 10);
+                    currentValue = isNaN(min) ? 1 : min;
+                }
+
+                if (action === 'increment') {
+                    currentValue++;
+                } else if (action === 'decrement') {
+                    const min = parseInt(input.min, 10);
+                    const limit = isNaN(min) ? 0 : min;
+                    currentValue = Math.max(limit, currentValue - 1);
+                }
+
+                input.value = currentValue;
+            }
+
+            handleQuantitySubmit(e) {
+                e.preventDefault();
+                const quantity = parseInt(this.elements['quantity-input'].value, 10);
+                const barcode = this.state.scannedBarcode;
+
+                if (barcode && quantity > 0) {
+                    this.addItem(barcode, quantity);
+                }
+
+                this.toggleModal('quantity-modal', false);
+                this.state.scannedBarcode = null;
+            }
+
+            handleQuantityCancel() {
+                this.toggleModal('quantity-modal', false);
+                this.state.scannedBarcode = null;
+            }
+
+            // Core Logic
+            addItem(barcode, quantity = 1) {
+                const { category, subCategory, destination } = this.state.config;
+                if (!category || !subCategory) {
+                    this.showNotification('請先選擇項目和行動。', 'error');
+                    return false;
+                }
+
+                if (category !== '日常用品' && !destination) {
+                    this.showNotification('請先輸入或確認目的地。', 'error');
+                    return false;
+                }
+                
+                const existingRecord = this.state.records.find(r => 
+                    r.barcode === barcode &&
+                    r.category === category &&
+                    r.subCategory === subCategory &&
+                    r.destination === destination
+                );
+
+                if (existingRecord) {
+                    existingRecord.quantity += quantity;
+                } else {
+                    const newRecord = {
+                        barcode,
+                        quantity,
+                        category,
+                        subCategory,
+                        destination: category === "日常用品" ? '' : destination,
+                        itemName: '查詢中...',
+                        timestamp: new Date().toISOString()
+                    };
+                    this.state.records.push(newRecord);
+                    this.fetchAndSetItemDetails(newRecord);
+                }
+                this.showNotification(`已新增: ${barcode} (數量: ${quantity})`, 'success');
+                this.render();
+                return true;
+            }
+            
+            async fetchAndSetItemDetails(record) {
+                if (!this.state.settings.queryUrl) {
+                    record.itemName = '查詢網址未設定';
+                    this.render();
+                    return;
+                }
+            
+                try {
+                    const url = `${this.state.settings.queryUrl}?barcode=${encodeURIComponent(record.barcode)}`;
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error('Network response was not ok.');
+                    
+                    const result = await response.json();
+                    
+                    if (result.status === 'success') {
+                        record.itemName = result.name || '未找到名稱';
+                    } else {
+                        record.itemName = '未找到';
+                    }
+                } catch(error) {
+                    console.error('Lookup error for item name:', error);
+                    record.itemName = '查詢失敗';
+                    this.showNotification(`查詢物品名稱失敗 (${record.barcode}): ${this.getFetchErrorMessage(error)}`, 'error');
+                } finally {
+                    this.render();
+                }
+            }
+            
+            updatePendingBarcode(barcode) {
+                if ('vibrate' in navigator) {
+                    if (this.state.pendingConfirmationBarcode !== barcode) {
+                        navigator.vibrate(100);
+                    }
+                }
+                this.state.pendingConfirmationBarcode = barcode;
+            
+                let confirmBtn;
+                switch(this.state.scanMode) {
+                    case 'lookup': 
+                        confirmBtn = this.elements['lookup-confirm-scan-btn'];
+                        break;
+                    case 'summary':
+                        confirmBtn = this.elements['summary-confirm-scan-btn'];
+                        break;
+                    case 'addItem':
+                    default:
+                        confirmBtn = this.elements['confirm-scan-btn'];
+                        break;
+                }
+                
+                if (confirmBtn) {
+                    confirmBtn.textContent = `確認掃描: ${barcode}`;
+                    confirmBtn.style.display = 'block';
+                }
+            
+                clearTimeout(this.barcodeClearTimer);
+                this.barcodeClearTimer = setTimeout(() => this.clearPendingBarcode(), 750);
+            }
+
+            clearPendingBarcode() {
+                this.state.pendingConfirmationBarcode = null;
+                clearTimeout(this.barcodeClearTimer);
+            
+                this.elements['confirm-scan-btn'].style.display = 'none';
+                this.elements['lookup-confirm-scan-btn'].style.display = 'none';
+                this.elements['summary-confirm-scan-btn'].style.display = 'none';
+            }
+
+            handleBarcodeDetected(barcode) {
+                let confirmedBarcode = barcode;
+
+                switch(this.state.scanMode) {
+                    case 'lookup':
+                        this.handleInventoryLookup(confirmedBarcode);
+                        break;
+
+                    case 'summary':
+                        this.elements['summary-barcode'].value = confirmedBarcode;
+                        this.elements['summary-quantity'].focus();
+                        this.elements['summary-quantity'].select();
+                        
+                        const itemElement = document.querySelector(`.summary-item[data-barcode="${confirmedBarcode}"]`);
+                        if (itemElement) {
+                            document.querySelectorAll('.summary-item.highlight').forEach(el => el.classList.remove('highlight'));
+                            itemElement.classList.add('highlight');
+                            itemElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
+                        break;
+
+                    case 'addItem':
+                    default:
+                        this.state.scannedBarcode = confirmedBarcode; // Set for quantity modal
+                        this.elements['quantity-barcode-display'].textContent = confirmedBarcode;
+                        this.elements['quantity-input'].value = '1';
+                        this.toggleModal('quantity-modal', true);
+                        // Ensure the input inside the modal can be focused
+                        setTimeout(() => this.elements['quantity-input'].focus(), 100);
+                        break;
+                }
+            }
+
+            handleConfirmScan() {
+                const barcodeToProcess = this.state.pendingConfirmationBarcode;
+                if (barcodeToProcess) {
+                    this.stopScanning();
+                    this.handleBarcodeDetected(barcodeToProcess);
+                }
+            }
+            
+            // Scanner Initialization and Control
+            async startScanning() {
+                if (this.state.isScanning) return;
+                this.state.isScanning = true;
+                
+                let viewportId;
+                switch (this.state.scanMode) {
+                    case 'lookup': viewportId = 'lookup-scanner-viewport'; break;
+                    case 'summary': viewportId = 'summary-scanner-viewport'; break;
+                    default: viewportId = 'scanner-viewport'; break;
+                }
+
+                const viewport = document.getElementById(viewportId);
+                
+                this.render();
+                this.showNotification('正在啟動相機...', 'success');
+            
+                try {
+                    // Try BarcodeDetector API first
+                    if ('BarcodeDetector' in window) {
+                        const formats = await window.BarcodeDetector.getSupportedFormats();
+                        this.barcodeDetector = new window.BarcodeDetector({ formats });
+                        this.state.scannerType = 'barcodeDetector';
+                        this.videoStreamElement = document.createElement('video');
+                        this.videoStreamElement.playsInline = true;
+                        
+                        const stream = await navigator.mediaDevices.getUserMedia({ 
+                            video: { facingMode: 'environment' }
+                        });
+                        this.videoStreamElement.srcObject = stream;
+                        await this.videoStreamElement.play();
+                        
+                        viewport.innerHTML = '';
+                        viewport.appendChild(this.videoStreamElement);
+                        
+                        this.scanFrame(); // Start scanning frames
+                        return;
+                    }
+                } catch (error) {
+                    console.warn('BarcodeDetector API failed, falling back to QuaggaJS.', error);
+                    // Fallback to QuaggaJS if BarcodeDetector fails
+                }
+            
+                // Fallback: QuaggaJS
+                this.state.scannerType = 'quagga';
+                const fallbackIndicatorId = `${this.state.scanMode === 'addItem' ? '' : this.state.scanMode + '-'}scanner-fallback-indicator`;
+                const fallbackIndicator = document.getElementById(fallbackIndicatorId);
+                if(fallbackIndicator) {
+                    fallbackIndicator.textContent = '備用掃描模式已啟用';
+                    fallbackIndicator.style.display = 'block';
+                }
+
+                Quagga.init({
+                    inputStream: {
+                        name: "Live",
+                        type: "LiveStream",
+                        target: viewport,
+                        constraints: {
+                            width: { min: 640 },
+                            height: { min: 480 },
+                            facingMode: "environment"
+                        },
+                    },
+                    decoder: this.quaggaDecoderConfig,
+                }, (err) => {
+                    if (err) {
+                        console.error('Quagga initialization failed:', err);
+                        this.showNotification(`相機啟動失敗: ${err.message}`, 'error');
+                        this.stopScanning();
+                        return;
+                    }
+                    Quagga.start();
+                });
+            
+                Quagga.onDetected(this.boundOnQuaggaDetected);
+            }
+            
+            scanFrame() {
+                if (!this.state.isScanning || !this.barcodeDetector || !this.videoStreamElement) return;
+            
+                this.barcodeDetector.detect(this.videoStreamElement)
+                    .then(barcodes => {
+                        if (barcodes.length > 0) {
+                            this.updatePendingBarcode(barcodes[0].rawValue);
+                        }
+                        if (this.state.isScanning) {
+                            requestAnimationFrame(this.boundScanFrame);
+                        }
+                    })
+                    .catch(err => {
+                        console.error('Barcode detection error:', err);
+                        if (this.state.isScanning) {
+                           requestAnimationFrame(this.boundScanFrame);
+                        }
+                    });
+            }
+
+            onQuaggaDetected(data) {
+                this.updatePendingBarcode(data.codeResult.code);
+            }
+
+            stopScanning() {
+                if (!this.state.isScanning) return;
+            
+                clearTimeout(this.barcodeClearTimer);
+                this.barcodeClearTimer = null;
+                this.clearPendingBarcode();
+            
+                if (this.state.scannerType === 'barcodeDetector' && this.videoStreamElement && this.videoStreamElement.srcObject) {
+                    this.videoStreamElement.srcObject.getTracks().forEach(track => track.stop());
+                    this.videoStreamElement = null;
+                }
+                
+                if (this.state.scannerType === 'quagga') {
+                    Quagga.offDetected(this.boundOnQuaggaDetected);
+                    Quagga.stop();
+                }
+
+                this.state.isScanning = false;
+                this.state.scannerType = 'none';
+                this.render();
+            }
+        }
+
+        new InventoryApp();
+
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
